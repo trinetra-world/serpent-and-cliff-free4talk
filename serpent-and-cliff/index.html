@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Serpent and Cliff - A real-time 10x10 Snakes and Ladders game for Free4Talk rooms."
+    />
+    <title>Serpent and Cliff</title>
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body data-display-mode="NORMAL" data-env="standalone">
+    <div class="app-shell">
+      <!-- Minimal Top Navbar -->
+      <header class="navbar" role="banner">
+        <div class="nav-brand">
+          <span class="brand-mark" id="brand-logo" aria-hidden="true"></span>
+          <span class="brand-title">Serpent and Cliff</span>
+        </div>
+
+        <div class="nav-meta">
+          <div
+            class="joined-badge"
+            id="joined-badge"
+            title="Participants joined"
+            aria-live="polite"
+          >
+            <span class="icon-slot" id="icon-users" aria-hidden="true"></span>
+            <span class="joined-count" id="joined-count">0</span>
+            <span class="joined-label" id="joined-label">joined</span>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-sound"
+            aria-label="Mute sound effects"
+            aria-pressed="false"
+            title="Toggle sound"
+          >
+            <span class="icon-slot" id="icon-sound" aria-hidden="true"></span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-rules"
+            aria-label="Game rules"
+            title="Game rules"
+          >
+            <span class="icon-slot" id="icon-rules" aria-hidden="true"></span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-reset"
+            aria-label="New game"
+            title="New game"
+          >
+            <span class="icon-slot" id="icon-reset" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Minimized Mode Compact Strip -->
+      <section class="minimized-view" id="minimized-view" aria-live="polite">
+        <div class="mini-row">
+          <span class="brand-mark small" id="mini-logo" aria-hidden="true"></span>
+          <div class="mini-info">
+            <div class="mini-title">Serpent and Cliff</div>
+            <div class="mini-status" id="mini-status">Audio muted while minimized</div>
+          </div>
+        </div>
+        <div class="mini-stats">
+          <span class="mini-pill">
+            <span class="icon-slot xs" id="mini-users-icon" aria-hidden="true"></span>
+            <span id="mini-count">0</span>
+          </span>
+          <span class="mini-pill muted">
+            <span class="icon-slot xs" id="mini-mute-icon" aria-hidden="true"></span>
+            <span>Muted</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Main Responsive Game Stage -->
+      <main class="stage" id="stage">
+        <!-- Board Column -->
+        <section class="board-column" aria-label="10 by 10 game board">
+          <div class="board-frame">
+            <div class="board-surface" id="board-surface">
+              <svg
+                id="game-board"
+                class="board-svg"
+                viewBox="0 0 1000 1000"
+                role="img"
+                aria-label="Serpent and Cliff 10 by 10 board with 100 cells, 8 ladders, and 8 serpents"
+              ></svg>
+            </div>
+            <!-- Compact transient event banner anchored over board bottom -->
+            <div class="event-toast" id="event-toast" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- Control Rail -->
+        <aside class="control-rail" aria-label="Game controls and players">
+          <!-- Turn & Dice Card -->
+          <section class="panel dice-panel">
+            <div class="turn-header">
+              <div class="turn-copy">
+                <span class="eyebrow" id="mode-eyebrow">Live Session</span>
+                <div class="turn-title" id="turn-title">Waiting for players</div>
+              </div>
+              <span class="rule-pill" id="entry-pill" title="Roll a 6 to enter cell 1">
+                <span class="icon-slot xs" id="icon-lock" aria-hidden="true"></span>
+                <span>6 to start</span>
+              </span>
+            </div>
+
+            <div class="dice-stage">
+              <div class="dice-pedestal" id="dice-pedestal">
+                <div class="dice-cube" id="dice-cube" data-value="6" aria-hidden="true">
+                  <!-- Crisp SVG die face injected by JS -->
+                </div>
+                <div class="dice-shadow" id="dice-shadow" aria-hidden="true"></div>
+              </div>
+
+              <div class="dice-actions">
+                <div class="roll-readout" id="roll-readout">
+                  <span class="roll-number" id="roll-number">-</span>
+                  <span class="roll-note" id="roll-note">Roll 6 to unlock</span>
+                </div>
+
+                <button type="button" class="roll-btn" id="btn-roll" disabled>
+                  <span class="icon-slot sm" id="icon-roll-btn" aria-hidden="true"></span>
+                  <span id="roll-btn-label">Roll Dice</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Standalone preview mode switcher (hidden inside Free4Talk) -->
+            <div class="preview-bar" id="preview-bar" hidden>
+              <span class="preview-label">Preview</span>
+              <div class="segmented" role="group" aria-label="Local preview mode">
+                <button type="button" class="seg-btn active" id="mode-local-2p" data-preview="local">
+                  2 Players
+                </button>
+                <button type="button" class="seg-btn" id="mode-vs-bot" data-preview="bot">
+                  Solo vs Bot
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Players Roster Card -->
+          <section class="panel roster-panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Climbers</h2>
+              <span class="panel-sub" id="basecamp-summary">Basecamp: 0</span>
+            </div>
+            <ul class="player-list" id="player-list" aria-label="Players in match"></ul>
+          </section>
+
+          <!-- Compact Activity Feed -->
+          <section class="panel log-panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Trail Log</h2>
+              <span class="sync-chip" id="sync-chip">
+                <span class="sync-dot" aria-hidden="true"></span>
+                <span id="sync-label">Local</span>
+              </span>
+            </div>
+            <ol class="log-list" id="log-list" aria-live="polite"></ol>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="modal-backdrop" id="victory-modal" hidden>
+      <div class="modal-card victory-card" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
+        <div class="victory-crest" id="victory-crest" aria-hidden="true"></div>
+        <span class="eyebrow">Summit Reached</span>
+        <h2 class="modal-title" id="victory-heading">Victory on Cell 100</h2>
+        <div class="victory-winner" id="victory-winner"></div>
+        <p class="modal-copy" id="victory-stats"></p>
+        <div class="modal-actions">
+          <button type="button" class="roll-btn" id="btn-play-again">
+            <span class="icon-slot sm" id="icon-play-again" aria-hidden="true"></span>
+            <span>Play Again</span>
+          </button>
+          <button type="button" class="secondary-btn" id="btn-close-victory">
+            View Board
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal-backdrop" id="rules-modal" hidden>
+      <div class="modal-card rules-card" role="dialog" aria-modal="true" aria-labelledby="rules-heading">
+        <div class="modal-header">
+          <h2 class="modal-title" id="rules-heading">How to Play</h2>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-close-rules"
+            aria-label="Close rules"
+          >
+            <span class="icon-slot" id="icon-close-rules" aria-hidden="true"></span>
+          </button>
+        </div>
+        <ul class="rules-list" id="rules-list"></ul>
+        <p class="rules-privacy-note">
+          Privacy first: zero personal data is collected. Inside Free4Talk, names and avatars render inside Free4Talk's sandboxed profile frames.
+        </p>
+      </div>
+    </div>
+
+    <script type="module" src="./assets/main.js"></script>
+  </body>
+</html>
