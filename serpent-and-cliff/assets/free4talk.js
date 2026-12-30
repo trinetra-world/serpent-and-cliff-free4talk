@@ -17,6 +17,25 @@ export const DISPLAY_MODE = {
 const PROD_ORIGIN = 'https://www.free4talk.com';
 const DEV_ORIGIN = 'http://localhost:6969';
 
+function normalizeParticipantList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.length > 0 && !seen.has(item)) {
+      seen.add(item);
+      out.push({ id: item, role: ROLE.GUEST });
+    } else if (item && typeof item === 'object' && typeof item.id === 'string' && item.id.length > 0 && !seen.has(item.id)) {
+      seen.add(item.id);
+      out.push({
+        id: item.id,
+        role: item.role === ROLE.OWNER ? ROLE.OWNER : ROLE.GUEST,
+      });
+    }
+  }
+  return out;
+}
+
 export function isEmbeddedInParent() {
   try {
     return Boolean(window.parent && window.parent !== window);
@@ -71,15 +90,20 @@ export class Free4TalkBridge {
     switch (cmd) {
       case 'ME':
         this.connected = true;
-        if (data && typeof data.id === 'string') {
+        if (data && typeof data === 'object' && typeof data.id === 'string' && data.id.length > 0) {
           this.myId = data.id;
+          this.handlers.onMe?.({
+            id: data.id,
+            role: data.role === ROLE.OWNER ? ROLE.OWNER : ROLE.GUEST,
+          });
         }
-        this.handlers.onMe?.(data);
         break;
-      case 'PARTICIPANT_LIST':
+      case 'PARTICIPANT_LIST': {
         this.connected = true;
-        this.handlers.onParticipantList?.(Array.isArray(data) ? data : []);
+        const normalized = normalizeParticipantList(data);
+        this.handlers.onParticipantList?.(normalized);
         break;
+      }
       case 'DISPLAY_MODE':
         this.handlers.onDisplayMode?.(
           data === DISPLAY_MODE.MINIMIZED ? DISPLAY_MODE.MINIMIZED : DISPLAY_MODE.NORMAL

@@ -27,6 +27,39 @@ export function createInitialState(hostId = '') {
 }
 
 /**
+ * Merge the local participant (`me`) with Free4Talk's PARTICIPANT_LIST.
+ * Guarantees 1+ active players whenever the app is open, even if PARTICIPANT_LIST
+ * arrives empty, delayed, or excludes the current user.
+ */
+export function mergeParticipants(me, participantList) {
+  const byId = new Map();
+  if (Array.isArray(participantList)) {
+    for (const p of participantList) {
+      if (!p || typeof p.id !== 'string' || p.id.length === 0) continue;
+      if (!byId.has(p.id)) {
+        byId.set(p.id, {
+          id: p.id,
+          role: p.role === 'OWNER' ? 'OWNER' : 'GUEST',
+        });
+      } else if (p.role === 'OWNER') {
+        byId.get(p.id).role = 'OWNER';
+      }
+    }
+  }
+  if (me && typeof me.id === 'string' && me.id.length > 0) {
+    if (!byId.has(me.id)) {
+      byId.set(me.id, {
+        id: me.id,
+        role: me.role === 'OWNER' ? 'OWNER' : 'GUEST',
+      });
+    } else if (me.role === 'OWNER') {
+      byId.get(me.id).role = 'OWNER';
+    }
+  }
+  return Array.from(byId.values());
+}
+
+/**
  * Deterministic host election.
  * Always prefers Free4Talk's OWNER role when present; falls back to the lowest
  * lexicographical participant ID when the OWNER departs.

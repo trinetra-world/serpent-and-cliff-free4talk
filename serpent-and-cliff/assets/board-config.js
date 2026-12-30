@@ -4,23 +4,28 @@ export const CELL_SIZE = 100;
 export const VIEWBOX_SIZE = BOARD_SIZE * CELL_SIZE;
 
 /**
- * 8 handcrafted cliff ladders (bottom -> top).
+ * 8 handcrafted cliff ladders (bottom -> top) using 4 visually distinct archetypes:
+ *   - 'rope'   : braided hemp bridge ladder with weathered bowed planks
+ *   - 'timber' : heavy notched oak rails with iron nailheads
+ *   - 'bamboo' : segmented expedition bamboo poles with twine cross-lashings
+ *   - 'gilded' : ornate bronze-and-gold summit approach ladder
  * All 32 snake/ladder endpoints are strictly unique and exclude cells 1 and 100.
  */
 export const LADDERS = [
-  { id: 'ladder-1', from: 4, to: 25, style: 'cedar' },
-  { id: 'ladder-2', from: 13, to: 46, style: 'birch' },
-  { id: 'ladder-3', from: 21, to: 42, style: 'cedar' },
-  { id: 'ladder-4', from: 33, to: 49, style: 'oak' },
-  { id: 'ladder-5', from: 50, to: 69, style: 'birch' },
-  { id: 'ladder-6', from: 57, to: 76, style: 'oak' },
-  { id: 'ladder-7', from: 62, to: 81, style: 'cedar' },
-  { id: 'ladder-8', from: 74, to: 92, style: 'gold' },
+  { id: 'ladder-1', from: 4, to: 25, archetype: 'rope' },
+  { id: 'ladder-2', from: 13, to: 46, archetype: 'timber' },
+  { id: 'ladder-3', from: 21, to: 42, archetype: 'bamboo' },
+  { id: 'ladder-4', from: 33, to: 49, archetype: 'rope' },
+  { id: 'ladder-5', from: 50, to: 69, archetype: 'bamboo' },
+  { id: 'ladder-6', from: 57, to: 76, archetype: 'timber' },
+  { id: 'ladder-7', from: 62, to: 81, archetype: 'timber' },
+  { id: 'ladder-8', from: 74, to: 92, archetype: 'gilded' },
 ];
 
 /**
- * 8 distinct serpent species (head -> tail).
- * Control offsets define graceful sinuous S-curves in SVG board coordinates.
+ * 8 distinct serpent species (head -> tail) rendered as true variable-width
+ * tapered SVG ribbons clipped with species-specific dorsal markings and skulls.
+ * Curves are tuned to sweep organically through open corridors, keeping tile numbers clear.
  */
 export const SNAKES = [
   {
@@ -29,16 +34,18 @@ export const SNAKES = [
     from: 27,
     to: 5,
     primary: '#d97706',
-    secondary: '#fde68a',
-    belly: '#fef3c7',
-    accent: '#7c2d12',
+    secondary: '#fef3c7',
+    bandDark: '#451a03',
+    belly: '#fde68a',
+    accent: '#5c2208',
     eye: '#fef08a',
-    pattern: 'bands',
-    thickness: 17,
+    pattern: 'triband',
+    headShape: 'sleek',
+    maxWidth: 24,
     curve: [
-      { dx: -44, dy: 46 },
-      { dx: -102, dy: 96 },
-      { dx: -158, dy: 148 },
+      { dx: -16, dy: 58 },
+      { dx: -92, dy: 112 },
+      { dx: -158, dy: 162 },
     ],
   },
   {
@@ -49,14 +56,15 @@ export const SNAKES = [
     primary: '#0f766e',
     secondary: '#5eead4',
     belly: '#ccfbf1',
-    accent: '#134e4a',
+    accent: '#0a3d39',
     eye: '#fde047',
     pattern: 'diamonds',
-    thickness: 17,
+    headShape: 'spade',
+    maxWidth: 26,
     curve: [
-      { dx: 52, dy: 48 },
-      { dx: -44, dy: 108 },
-      { dx: 20, dy: 162 },
+      { dx: 48, dy: 50 },
+      { dx: -36, dy: 112 },
+      { dx: 22, dy: 166 },
     ],
   },
   {
@@ -70,11 +78,12 @@ export const SNAKES = [
     accent: '#450a0a',
     eye: '#fef08a',
     pattern: 'chevrons',
-    thickness: 18,
+    headShape: 'horned',
+    maxWidth: 26,
     curve: [
-      { dx: 64, dy: 64 },
-      { dx: 188, dy: 106 },
-      { dx: 242, dy: 158 },
+      { dx: 58, dy: 72 },
+      { dx: 178, dy: 120 },
+      { dx: 256, dy: 168 },
     ],
   },
   {
@@ -85,14 +94,15 @@ export const SNAKES = [
     primary: '#15803d',
     secondary: '#86efac',
     belly: '#dcfce7',
-    accent: '#14532d',
+    accent: '#0d3e20',
     eye: '#fef9c3',
-    pattern: 'diamonds',
-    thickness: 17,
+    pattern: 'emeraldDiamonds',
+    headShape: 'sleek',
+    maxWidth: 22,
     curve: [
-      { dx: -54, dy: 42 },
-      { dx: -12, dy: 108 },
-      { dx: -82, dy: 164 },
+      { dx: -42, dy: 48 },
+      { dx: -14, dy: 114 },
+      { dx: -80, dy: 168 },
     ],
   },
   {
@@ -101,16 +111,19 @@ export const SNAKES = [
     from: 79,
     to: 59,
     primary: '#0369a1',
-    secondary: '#7dd3fc',
-    belly: '#e0f2fe',
-    accent: '#0c4a6e',
+    secondary: '#e0f2fe',
+    bandDark: '#082f49',
+    belly: '#bae6fd',
+    accent: '#082f49',
     eye: '#fde68a',
-    pattern: 'bands',
-    thickness: 16,
+    pattern: 'seabands',
+    headShape: 'sleek',
+    tailShape: 'paddle',
+    maxWidth: 24,
     curve: [
-      { dx: 52, dy: 48 },
-      { dx: -30, dy: 110 },
-      { dx: 36, dy: 164 },
+      { dx: 46, dy: 52 },
+      { dx: -24, dy: 116 },
+      { dx: 36, dy: 168 },
     ],
   },
   {
@@ -119,17 +132,18 @@ export const SNAKES = [
     from: 87,
     to: 24,
     primary: '#4338ca',
-    secondary: '#a5b4fc',
+    secondary: '#c7d2fe',
     belly: '#e0e7ff',
     accent: '#1e1b4b',
     eye: '#facc15',
-    pattern: 'hood',
-    thickness: 20,
+    pattern: 'hoodScales',
+    headShape: 'cobra',
+    maxWidth: 30,
     curve: [
-      { dx: -126, dy: 60 },
-      { dx: -242, dy: 190 },
-      { dx: -292, dy: 345 },
-      { dx: -240, dy: 492 },
+      { dx: -116, dy: 72 },
+      { dx: -248, dy: 210 },
+      { dx: -286, dy: 360 },
+      { dx: -236, dy: 500 },
     ],
   },
   {
@@ -139,15 +153,16 @@ export const SNAKES = [
     to: 72,
     primary: '#334155',
     secondary: '#94a3b8',
-    belly: '#e2e8f0',
+    belly: '#f87171',
     accent: '#0f172a',
     eye: '#fb7185',
-    pattern: 'chevrons',
-    thickness: 17,
+    pattern: 'armor',
+    headShape: 'spade',
+    maxWidth: 25,
     curve: [
-      { dx: 118, dy: 20 },
-      { dx: 178, dy: 112 },
-      { dx: 246, dy: 174 },
+      { dx: 118, dy: 34 },
+      { dx: 184, dy: 118 },
+      { dx: 254, dy: 178 },
     ],
   },
   {
@@ -156,16 +171,17 @@ export const SNAKES = [
     from: 99,
     to: 64,
     primary: '#92400e',
-    secondary: '#f59e0b',
+    secondary: '#fbbf24',
     belly: '#fef3c7',
-    accent: '#451a03',
+    accent: '#3b1503',
     eye: '#fde047',
-    pattern: 'diamonds',
-    thickness: 18,
+    pattern: 'saddles',
+    headShape: 'python',
+    maxWidth: 28,
     curve: [
-      { dx: 64, dy: 68 },
-      { dx: 162, dy: 148 },
-      { dx: 140, dy: 242 },
+      { dx: 64, dy: 76 },
+      { dx: 158, dy: 152 },
+      { dx: 146, dy: 246 },
     ],
   },
 ];
@@ -174,7 +190,7 @@ export const LADDER_MAP = new Map(LADDERS.map((l) => [l.from, l]));
 export const SNAKE_MAP = new Map(SNAKES.map((s) => [s.from, s]));
 
 export const PLAYER_PALETTE = [
-  { name: 'Terracotta', fill: '#e0533c', rim: '#7f1d1d', light: '#fecaca' },
+  { name: 'Terracotta', fill: '#dc4f38', rim: '#7f1d1d', light: '#fecaca' },
   { name: 'Lagoon', fill: '#0284c7', rim: '#0c4a6e', light: '#bae6fd' },
   { name: 'Marigold', fill: '#d97706', rim: '#78350f', light: '#fde68a' },
   { name: 'Pine', fill: '#15803d', rim: '#14532d', light: '#bbf7d0' },
@@ -184,9 +200,6 @@ export const PLAYER_PALETTE = [
   { name: 'Teal', fill: '#0f766e', rim: '#134e4a', light: '#99f6e4' },
 ];
 
-/**
- * Convert a 1..100 cell number to its grid row (0=bottom, 9=top) and col (0=left, 9=right).
- */
 export function cellToRowCol(cell) {
   const clamped = Math.max(1, Math.min(TOTAL_CELLS, cell));
   const index = clamped - 1;
@@ -196,12 +209,8 @@ export function cellToRowCol(cell) {
   return { row, col };
 }
 
-/**
- * Convert a 1..100 cell number to SVG top-left tile origin and center coordinates.
- */
 export function cellToCoords(cell) {
   if (cell <= 0) {
-    // Basecamp staging dock just off the bottom-left edge of cell 1.
     return { x: 24, y: 976, tileX: 0, tileY: 900, row: 0, col: -1 };
   }
   const { row, col } = cellToRowCol(cell);
@@ -218,22 +227,24 @@ export function cellToCoords(cell) {
 }
 
 /**
- * Build a smooth SVG cubic/Catmull-Rom-like path string through the snake head,
- * curated control waypoints (relative to head), and tail.
+ * Build a smooth centerline SVG path string through head, control waypoints, and tail.
+ * Endpoints are nudged gently toward the center-right of tiles so top-left numbers stay clear.
  */
 export function buildSnakePathD(snake) {
-  const start = cellToCoords(snake.from);
-  const end = cellToCoords(snake.to);
+  const rawStart = cellToCoords(snake.from);
+  const rawEnd = cellToCoords(snake.to);
+  const start = { x: rawStart.x + 8, y: rawStart.y + 9 };
+  const end = { x: rawEnd.x + 4, y: rawEnd.y + 6 };
+
   const pts = [
-    { x: start.x, y: start.y },
+    start,
     ...snake.curve.map((c) => ({
-      x: Math.max(36, Math.min(964, start.x + c.dx)),
-      y: Math.max(36, Math.min(964, start.y + c.dy)),
+      x: Math.max(42, Math.min(958, start.x + c.dx)),
+      y: Math.max(44, Math.min(958, start.y + c.dy)),
     })),
-    { x: end.x, y: end.y },
+    end,
   ];
 
-  // Smooth quadratic chain using midpoints for organic serpentine flow.
   let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
   for (let i = 1; i < pts.length - 1; i++) {
     const midX = (pts[i].x + pts[i + 1].x) / 2;

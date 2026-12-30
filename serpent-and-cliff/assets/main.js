@@ -17,6 +17,7 @@ import {
   getCurrentPlayer,
   isValidOutcome,
   isValidSnapshot,
+  mergeParticipants,
   resetMatch,
   rollDieValue,
   syncPlayers,
@@ -48,9 +49,10 @@ class SerpentAndCliffApp {
     this.previewMode = 'local'; // 'local' | 'bot'
     this.displayMode = DISPLAY_MODE.NORMAL;
 
-    this.me = { id: 'local-p1', role: 'OWNER' };
+    this.me = { id: '', role: 'GUEST' };
+    this.rawParticipantList = [];
     this.participants = [];
-    this.state = createInitialState(this.me.id);
+    this.state = createInitialState('');
 
     this.animating = false;
     this.diceTimer = null;
@@ -284,17 +286,20 @@ class SerpentAndCliffApp {
     this.dom.previewBar.hidden = true;
     this.dom.syncLabel.textContent = 'Live Sync';
     this.dom.modeEyebrow.textContent = 'Free4Talk Room';
-    if (me && typeof me.id === 'string') {
+    if (me && typeof me.id === 'string' && me.id.length > 0) {
       this.me = { id: me.id, role: me.role || 'GUEST' };
     }
-    this._renderAll();
+    this._reconcileParticipants(this.rawParticipantList);
   }
 
   _onFree4TalkParticipants(list) {
-    const clean = list
-      .filter((p) => p && typeof p.id === 'string')
-      .map((p) => ({ id: p.id, role: p.role || 'GUEST' }));
+    this.rawParticipantList = Array.isArray(list) ? list : [];
+    this._reconcileParticipants(this.rawParticipantList);
+  }
 
+  _reconcileParticipants(list) {
+    // Always guarantee the current user (`me`) is counted (1+ player invariant)
+    const clean = mergeParticipants(this.me?.id ? this.me : null, list);
     const prevHostId = this.state.hostId;
     const prevCount = this.state.players.length;
     this.participants = clean;
@@ -329,6 +334,7 @@ class SerpentAndCliffApp {
   }
 
   _onFree4TalkReady() {
+    this._reconcileParticipants(this.rawParticipantList);
     if (this.participants.length > 0 && !this.state.hostId) {
       this.state.hostId = electHost(this.participants);
     }
@@ -337,7 +343,14 @@ class SerpentAndCliffApp {
     } else if (this.state.hostId) {
       this.bridge.sendTcp(this.state.hostId, { type: MSG.REQUEST_SYNC });
     }
-    this._addLog('Connected to room session.', 'info', ICONS.users);
+    const count = this.state.players.length;
+    this._addLog(
+      count === 1
+        ? 'You joined the cliff. Roll solo or wait for friends!'
+        : `Connected with ${count} climbers ready.`,
+      'info',
+      ICONS.users
+    );
     this._renderAll();
   }
 
@@ -592,6 +605,7 @@ class SerpentAndCliffApp {
         ? `Moved ${outcome.value} - bonus roll!`
         : `Moved ${outcome.value}`;
 
+      this.board.flashTargetCell(outcome.steps[outcome.steps.length - 1]);
       await this._animateHopPath(prevPlayers, outcome.playerId, outcome.from, outcome.steps);
 
       if (outcome.special?.type === 'ladder') {
@@ -782,6 +796,12 @@ class SerpentAndCliffApp {
     this.dom.joinedCount.textContent = String(count);
     this.dom.miniCount.textContent = String(count);
     this.dom.joinedLabel.textContent = count === 1 ? 'player' : 'joined';
+
+    if (this.env === 'free4talk' && count === 1) {
+      this.dom.modeEyebrow.textContent = 'Solo Ready - Friends Can Join';
+    } else if (this.env === 'free4talk') {
+      this.dom.modeEyebrow.textContent = `Free4Talk Room (${count})`;
+    }
 
     const active = getCurrentPlayer(this.state);
     this.board.renderTokens(this.state.players, active?.id || null);

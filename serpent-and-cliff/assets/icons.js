@@ -116,66 +116,108 @@ export const ICONS = {
 };
 
 const PIP_LAYOUTS = {
-  1: [[50, 50]],
+  1: [[50, 44]],
   2: [
-    [28, 28],
-    [72, 72],
+    [29, 25],
+    [71, 63],
   ],
   3: [
-    [28, 28],
-    [50, 50],
-    [72, 72],
+    [28, 24],
+    [50, 44],
+    [72, 64],
   ],
   4: [
-    [28, 28],
-    [72, 28],
-    [28, 72],
-    [72, 72],
+    [29, 24],
+    [71, 24],
+    [29, 64],
+    [71, 64],
   ],
   5: [
-    [28, 28],
-    [72, 28],
-    [50, 50],
-    [28, 72],
-    [72, 72],
+    [29, 24],
+    [71, 24],
+    [50, 44],
+    [29, 64],
+    [71, 64],
   ],
   6: [
-    [28, 24],
-    [72, 24],
-    [28, 50],
-    [72, 50],
-    [28, 76],
-    [72, 76],
+    [30, 22],
+    [70, 22],
+    [30, 44],
+    [70, 44],
+    [30, 66],
+    [70, 66],
   ],
 };
 
 /**
- * Render a crisp tactile ivory SVG die face for value 1..6.
+ * Render a sculpted 3D beveled ivory tabletop die for value 1..6.
+ * Features bottom thickness skirt, concave dimpled pips, ruby 1, and burnished gold 6.
  */
 export function renderDieSvg(value) {
   const safeVal = Math.max(1, Math.min(6, Number(value) || 6));
   const pips = PIP_LAYOUTS[safeVal];
   const isSix = safeVal === 6;
-  const pipFill = isSix ? '#b45309' : safeVal === 1 ? '#b91c1c' : '#1e293b';
+  const isOne = safeVal === 1;
+  const uid = `d${safeVal}`;
 
+  const pipRadius = isOne ? 12.2 : 8.8;
   const pipNodes = pips
-    .map(
-      ([cx, cy]) =>
-        `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${pipFill}"/>` +
-        `<circle cx="${cx - 2.3}" cy="${cy - 2.5}" r="2.4" fill="rgba(255,255,255,0.28)"/>`
-    )
+    .map(([cx, cy]) => {
+      const fillId = isSix
+        ? `url(#${uid}GoldPip)`
+        : isOne
+          ? `url(#${uid}RubyPip)`
+          : `url(#${uid}InkPip)`;
+      const rim = isSix ? '#fde68a' : isOne ? '#fca5a5' : 'rgba(255,255,255,0.45)';
+      return (
+        `<circle cx="${cx}" cy="${cy + 1.4}" r="${pipRadius + 1.1}" fill="rgba(255,253,245,0.72)"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${pipRadius}" fill="${fillId}"/>` +
+        `<path d="M ${cx - pipRadius * 0.52} ${cy - pipRadius * 0.45} A ${pipRadius * 0.68} ${pipRadius * 0.68} 0 0 1 ${cx + pipRadius * 0.42} ${cy - pipRadius * 0.58}" fill="none" stroke="${rim}" stroke-width="${isOne ? 2.1 : 1.5}" stroke-linecap="round" opacity="0.62"/>`
+      );
+    })
     .join('');
 
   return `<svg viewBox="0 0 100 100" aria-hidden="true">
     <defs>
-      <linearGradient id="dieIvory" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#fffdf8"/>
-        <stop offset="65%" stop-color="#f3ead9"/>
-        <stop offset="100%" stop-color="#dfd0b4"/>
+      <linearGradient id="${uid}Skirt" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${isSix ? '#9a6518' : '#b79f78'}"/>
+        <stop offset="50%" stop-color="${isSix ? '#78480c' : '#9a825c'}"/>
+        <stop offset="100%" stop-color="${isSix ? '#c0872c' : '#cbb48e'}"/>
       </linearGradient>
+      <linearGradient id="${uid}Face" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fffef9"/>
+        <stop offset="52%" stop-color="#f5ecd8"/>
+        <stop offset="100%" stop-color="#e3d2b0"/>
+      </linearGradient>
+      <radialGradient id="${uid}InkPip" cx="42%" cy="66%" r="65%">
+        <stop offset="0%" stop-color="#334155"/>
+        <stop offset="68%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#090e17"/>
+      </radialGradient>
+      <radialGradient id="${uid}GoldPip" cx="42%" cy="66%" r="65%">
+        <stop offset="0%" stop-color="#fbbf24"/>
+        <stop offset="58%" stop-color="#b45309"/>
+        <stop offset="100%" stop-color="#451a03"/>
+      </radialGradient>
+      <radialGradient id="${uid}RubyPip" cx="42%" cy="66%" r="65%">
+        <stop offset="0%" stop-color="#ef4444"/>
+        <stop offset="58%" stop-color="#b91c1c"/>
+        <stop offset="100%" stop-color="#450a0a"/>
+      </radialGradient>
     </defs>
-    <rect x="3" y="3" width="94" height="94" rx="20" fill="url(#dieIvory)" stroke="${isSix ? '#d97706' : '#c8b596'}" stroke-width="3.5"/>
-    <rect x="9" y="9" width="82" height="82" rx="15" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2"/>
+
+    <!-- 3D bottom beveled cube skirt -->
+    <rect x="6" y="16" width="88" height="80" rx="18" fill="url(#${uid}Skirt)"/>
+    <!-- Subtle side sheen line -->
+    <path d="M 10 81 Q 50 93 90 81" fill="none" stroke="rgba(255,244,210,0.32)" stroke-width="2"/>
+
+    <!-- Sculpted top ivory face -->
+    <rect x="6" y="4" width="88" height="80" rx="18" fill="url(#${uid}Face)" stroke="${isSix ? '#d49428' : '#d6c3a1'}" stroke-width="${isSix ? 3.4 : 2.6}"/>
+    <!-- Glossy upper bevel highlight -->
+    <rect x="11" y="9" width="78" height="70" rx="13.5" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="2.2"/>
+    ${isSix ? '<rect x="14" y="12" width="72" height="64" rx="11" fill="none" stroke="rgba(217,119,6,0.36)" stroke-width="1.4"/>' : ''}
+
+    <!-- Concave dimpled pips -->
     ${pipNodes}
   </svg>`;
 }
