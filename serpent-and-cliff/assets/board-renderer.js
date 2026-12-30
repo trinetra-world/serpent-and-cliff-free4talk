@@ -330,16 +330,16 @@ export class BoardRenderer {
         'text',
         {
           x: x + 8,
-          y: y + 20.5,
+          y: y + 27,
           fill: numColor,
           stroke: haloStroke,
-          'stroke-width': 3.4,
+          'stroke-width': 4.6,
           'stroke-linejoin': 'round',
           'paint-order': 'stroke fill',
-          'font-size': cell === 100 ? 17.5 : 16,
-          'font-weight': cell === 100 || cell === 1 ? 800 : 700,
-          'font-family': 'Georgia, "Times New Roman", serif',
-          'letter-spacing': '-0.02em',
+          'font-size': cell === 100 ? 22.5 : 24,
+          'font-weight': 800,
+          'font-family': 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          'letter-spacing': '-0.03em',
         },
         this.numberLayer
       );
@@ -374,12 +374,12 @@ export class BoardRenderer {
         const lbl = el(
           'text',
           {
-            x: x + 69,
-            y: y + 21,
+            x: x + 68,
+            y: y + 22,
             'text-anchor': 'middle',
-            'font-size': 9.5,
+            'font-size': 10.5,
             'font-weight': 800,
-            'letter-spacing': '0.1em',
+            'letter-spacing': '0.07em',
             fill: '#064e3b',
           },
           g
