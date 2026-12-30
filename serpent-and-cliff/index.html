@@ -79,15 +79,39 @@
             <span class="icon-slot" id="icon-rules" aria-hidden="true"></span>
           </button>
 
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-reset"
-            aria-label="New game"
-            title="New game"
-          >
-            <span class="icon-slot" id="icon-reset" aria-hidden="true"></span>
-          </button>
+          <div class="reset-menu-wrap" id="reset-menu-wrap">
+            <button
+              type="button"
+              class="icon-btn"
+              id="btn-reset"
+              aria-label="New game"
+              aria-expanded="false"
+              aria-controls="reset-popover"
+              aria-haspopup="dialog"
+              title="New game"
+            >
+              <span class="icon-slot" id="icon-reset" aria-hidden="true"></span>
+            </button>
+
+            <div
+              class="reset-popover"
+              id="reset-popover"
+              role="alertdialog"
+              aria-modal="false"
+              aria-labelledby="reset-popover-title"
+              hidden
+            >
+              <div class="reset-popover-head">
+                <span class="icon-slot sm reset-popover-icon" id="reset-crest" aria-hidden="true"></span>
+                <span class="reset-popover-title" id="reset-popover-title">Reset game?</span>
+              </div>
+              <p class="reset-popover-sub" id="reset-copy">Everyone returns to base.</p>
+              <div class="reset-popover-actions">
+                <button type="button" class="pop-btn pop-cancel" id="btn-cancel-reset">Cancel</button>
+                <button type="button" class="pop-btn pop-danger" id="btn-confirm-reset">Reset</button>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
