@@ -127,6 +127,11 @@ class SerpentAndCliffApp {
       rulesModal: document.getElementById('rules-modal'),
       rulesList: document.getElementById('rules-list'),
       btnCloseRules: document.getElementById('btn-close-rules'),
+      resetModal: document.getElementById('reset-modal'),
+      resetCopy: document.getElementById('reset-copy'),
+      resetStats: document.getElementById('reset-stats'),
+      btnCancelReset: document.getElementById('btn-cancel-reset'),
+      btnConfirmReset: document.getElementById('btn-confirm-reset'),
     };
   }
 
@@ -144,6 +149,8 @@ class SerpentAndCliffApp {
     document.getElementById('victory-crest').innerHTML = ICONS.crown;
     document.getElementById('icon-play-again').innerHTML = ICONS.play;
     document.getElementById('icon-close-rules').innerHTML = ICONS.close;
+    document.getElementById('reset-crest').innerHTML = ICONS.warning;
+    document.getElementById('icon-confirm-reset').innerHTML = ICONS.reset;
     this._updateSoundIcon();
 
     const rules = [
@@ -199,7 +206,17 @@ class SerpentAndCliffApp {
       if (e.target === this.dom.rulesModal) this.dom.rulesModal.hidden = true;
     });
 
-    this.dom.btnReset.addEventListener('click', () => this._handleReset());
+    this.dom.btnReset.addEventListener('click', () => this._openResetModal());
+    this.dom.btnCancelReset.addEventListener('click', () => {
+      this.dom.resetModal.hidden = true;
+    });
+    this.dom.resetModal.addEventListener('click', (e) => {
+      if (e.target === this.dom.resetModal) this.dom.resetModal.hidden = true;
+    });
+    this.dom.btnConfirmReset.addEventListener('click', () => {
+      this.dom.resetModal.hidden = true;
+      this._handleReset();
+    });
     this.dom.btnPlayAgain.addEventListener('click', () => {
       this.dom.victoryModal.hidden = true;
       this._handleReset();
@@ -217,6 +234,7 @@ class SerpentAndCliffApp {
         this._setPopoverOpen(false);
         this.dom.rulesModal.hidden = true;
         this.dom.victoryModal.hidden = true;
+        this.dom.resetModal.hidden = true;
         return;
       }
       if (
@@ -224,7 +242,8 @@ class SerpentAndCliffApp {
         e.target === document.body &&
         !this.dom.btnRoll.disabled &&
         this.dom.rulesModal.hidden &&
-        this.dom.victoryModal.hidden
+        this.dom.victoryModal.hidden &&
+        this.dom.resetModal.hidden
       ) {
         e.preventDefault();
         this.sound.unlock();
@@ -518,6 +537,37 @@ class SerpentAndCliffApp {
       });
     }
     this._presentRoll(res.nextState, res.outcome);
+  }
+
+  _openResetModal() {
+    if (this.env === 'free4talk' && !this._isHost()) return;
+    if (this.animating || this.state.players.length === 0) return;
+
+    this._setPopoverOpen(false);
+    const count = this.state.players.length;
+    const rolls = this.state.totalRolls || 0;
+    const leaderPos = this.state.players.reduce((max, p) => Math.max(max, p.position || 0), 0);
+
+    if (this.env === 'free4talk' && count > 1) {
+      this.dom.resetCopy.textContent = `This will send all ${count} climbers back to basecamp and erase the current match. Everyone in the room will restart together.`;
+    } else if (this.env === 'free4talk') {
+      this.dom.resetCopy.textContent = 'This will return your climber to basecamp and clear the current trail log.';
+    } else {
+      this.dom.resetCopy.textContent = 'This will send all climbers back to basecamp and clear the current progress.';
+    }
+
+    if (rolls > 0) {
+      const posText = leaderPos > 0 ? `Leader on cell ${leaderPos}` : 'All at basecamp';
+      this.dom.resetStats.textContent = `${rolls} ${rolls === 1 ? 'roll' : 'rolls'} played  |  ${posText}`;
+      this.dom.resetStats.hidden = false;
+    } else {
+      this.dom.resetStats.textContent = 'No rolls played yet — game is already at basecamp';
+      this.dom.resetStats.hidden = false;
+    }
+
+    this.dom.resetModal.hidden = false;
+    // Focus safe cancel option so accidental Enter/Space never wipes the match
+    this.dom.btnCancelReset.focus();
   }
 
   _handleReset() {

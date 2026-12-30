@@ -250,6 +250,28 @@
       </div>
     </div>
 
+    <!-- Reset Confirmation Modal -->
+    <div class="modal-backdrop" id="reset-modal" hidden>
+      <div class="modal-card reset-card" role="alertdialog" aria-modal="true" aria-labelledby="reset-heading" aria-describedby="reset-copy">
+        <div class="reset-crest" id="reset-crest" aria-hidden="true"></div>
+        <span class="eyebrow warning">Reset Match</span>
+        <h2 class="modal-title" id="reset-heading">Start a New Game?</h2>
+        <p class="modal-copy" id="reset-copy">
+          This will return everyone to basecamp and clear the current trail log.
+        </p>
+        <div class="reset-stats-chip" id="reset-stats" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn keep-btn" id="btn-cancel-reset">
+            Keep Playing
+          </button>
+          <button type="button" class="danger-btn" id="btn-confirm-reset">
+            <span class="icon-slot sm" id="icon-confirm-reset" aria-hidden="true"></span>
+            <span>Reset &amp; Start New</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="./assets/main.js"></script>
   </body>
 </html>
