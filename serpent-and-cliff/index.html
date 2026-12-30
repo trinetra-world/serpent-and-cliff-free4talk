@@ -79,15 +79,39 @@
             <span class="icon-slot" id="icon-rules" aria-hidden="true"></span>
           </button>
 
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-reset"
-            aria-label="New game"
-            title="New game"
-          >
-            <span class="icon-slot" id="icon-reset" aria-hidden="true"></span>
-          </button>
+          <div class="reset-menu-wrap" id="reset-menu-wrap">
+            <button
+              type="button"
+              class="icon-btn"
+              id="btn-reset"
+              aria-label="New game"
+              aria-expanded="false"
+              aria-controls="reset-popover"
+              aria-haspopup="dialog"
+              title="New game"
+            >
+              <span class="icon-slot" id="icon-reset" aria-hidden="true"></span>
+            </button>
+
+            <div
+              class="reset-popover"
+              id="reset-popover"
+              role="alertdialog"
+              aria-modal="false"
+              aria-labelledby="reset-popover-title"
+              hidden
+            >
+              <div class="reset-popover-head">
+                <span class="icon-slot sm reset-popover-icon" id="reset-crest" aria-hidden="true"></span>
+                <span class="reset-popover-title" id="reset-popover-title">Reset game?</span>
+              </div>
+              <p class="reset-popover-sub" id="reset-copy">Everyone returns to base.</p>
+              <div class="reset-popover-actions">
+                <button type="button" class="pop-btn pop-cancel" id="btn-cancel-reset">Cancel</button>
+                <button type="button" class="pop-btn pop-danger" id="btn-confirm-reset">Reset</button>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -247,28 +271,6 @@
         <p class="rules-privacy-note">
           Privacy first: zero personal data is collected. Inside Free4Talk, names and avatars render inside Free4Talk's sandboxed profile frames.
         </p>
-      </div>
-    </div>
-
-    <!-- Reset Confirmation Modal -->
-    <div class="modal-backdrop" id="reset-modal" hidden>
-      <div class="modal-card reset-card" role="alertdialog" aria-modal="true" aria-labelledby="reset-heading" aria-describedby="reset-copy">
-        <div class="reset-crest" id="reset-crest" aria-hidden="true"></div>
-        <span class="eyebrow warning">Reset Match</span>
-        <h2 class="modal-title" id="reset-heading">Start a New Game?</h2>
-        <p class="modal-copy" id="reset-copy">
-          This will return everyone to basecamp and clear the current trail log.
-        </p>
-        <div class="reset-stats-chip" id="reset-stats" hidden></div>
-        <div class="modal-actions">
-          <button type="button" class="secondary-btn keep-btn" id="btn-cancel-reset">
-            Keep Playing
-          </button>
-          <button type="button" class="danger-btn" id="btn-confirm-reset">
-            <span class="icon-slot sm" id="icon-confirm-reset" aria-hidden="true"></span>
-            <span>Reset &amp; Start New</span>
-          </button>
-        </div>
       </div>
     </div>
 
