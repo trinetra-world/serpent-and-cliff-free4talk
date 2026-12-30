@@ -28,7 +28,11 @@ Every contributor and automated agent working on this repository must follow the
 3. **Exact Coordinate Alignment:** All board overlays (ladders, serpents, tokens, highlights, particles) must share the single `viewBox="0 0 1000 1000"` SVG coordinate system mapped directly to `board-config.js`.
 4. **Consistent Visual Craft & Typography:**
    - Warm walnut/brass tabletop frame with textured sandstone, sage limestone, ridge, and summit tiles.
-   - **Zero glued-on number stickers:** Never draw opaque or translucent `<rect>` boxes behind cell numbers over artwork. Etch cell numbers cleanly into the stone tile corners and route serpent curves and ladder rails cleanly around tile numbers so all 100 numbers remain crisp and natural.
+   - **Zero glued-on or floating numbers (Physical Z-Order Rule):**
+     - Cell numbers must always live **strictly beneath** `layer-ladders`, `layer-snakes`, and `layer-tokens` — printed directly onto the stone tile surface, never floating on top of artwork.
+     - **Never** draw opaque/translucent `<rect>` sticker boxes behind numbers, and **never** use outline halo strokes (`paint-order: stroke`) to make numbers float over a snake or ladder.
+     - Every tile number (`1–100`) must sit in an **unobstructed open corner** of its own tile (defaulting to top-left, shifting naturally to top-right, bottom-right, or bottom-left when a ladder or serpent crosses top-left) so every single number is physically grounded, large, bold, and completely readable.
+     - Verify visually with a fresh screenshot after any board geometry change that no number overlaps or floats over any serpent or ladder.
    - **Distinct Ladders:** Vary structural geometry across ladders (rope bridge, heavy timber, bamboo expedition, gilded summit) — do not merely recolor identical bars.
    - **True Tapered Serpents:** Render every serpent as a variable-width organic body (thick mid-body tapering smoothly to a fine tail tip) with unique head anatomy, eyes, markings, and animated forked crimson tongue.
    - **Tactile 3D Dice:** Render a beveled 3D ivory die with recessed dimpled pips, ruby `1`, and metallic gold `6`, accompanied by clear roll state feedback.

@@ -57,7 +57,7 @@ serpent-and-cliff-free4talk/
 - **Cliff Ladders (4 Archetypes):** Rope bridge, heavy timber, bamboo expedition, and gilded summit ladder (`74` to `92`). Landing on the bottom triggers a rung-by-rung climb, golden sparkles, and ascending wooden chime.
 - **Serpents (8 Tapered Species):** Every serpent is rendered as a true variable-width SVG ribbon (thick torso tapering smoothly to tail) with distinct species markings and head anatomy. Landing on a head triggers a tongue-flick lunge, crimson ripple, smooth bezier slide, and synthesized hiss.
 - **Summit Victory:** Players must reach cell `100` by exact roll. Overshooting `100` leaves the token in place and passes the turn.
-- **Board Typography:** Tile numbers are carved directly into the stone tiles — **never** draw floating sticker rectangles or glue-like halo boxes on top of snakes or ladders.
+- **Board Typography & Layering:** Physical z-order is strictly `tiles -> contours -> printed numbers -> ladders -> snakes -> tokens -> fx`. Cell numbers are printed naturally on the stone tiles with **no** sticker rectangles, **no** floating halos, and **no** numbers overlapping snakes or ladders (choosing an unobstructed corner per tile automatically when artwork crosses top-left).
 - **Dice Quality:** 3D beveled warm-ivory tabletop die with recessed dimpled pips, ruby `1`, burnished gold `6`, squash-and-stretch tumble animation, and crisp target-cell preview ring.
 - **Branching Workflow:** Develop upgrades on feature branches (e.g. `feat/...`), verify visually across desktop/tablet/mobile viewports, and only merge to `main` after explicit user approval.
 

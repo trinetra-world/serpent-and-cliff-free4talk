@@ -160,9 +160,9 @@ export const SNAKES = [
     headShape: 'spade',
     maxWidth: 25,
     curve: [
-      { dx: 118, dy: 34 },
-      { dx: 184, dy: 118 },
-      { dx: 254, dy: 178 },
+      { dx: 105, dy: -4 },
+      { dx: 235, dy: -2 },
+      { dx: 265, dy: 118 },
     ],
   },
   {

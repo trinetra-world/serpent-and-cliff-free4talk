@@ -127,16 +127,20 @@ export class BoardRenderer {
 
     this.tileLayer = el('g', { id: 'layer-tiles' }, this.svg);
     this.contourLayer = el('g', { id: 'layer-contours', 'pointer-events': 'none', opacity: 0.22 }, this.svg);
+    // Strict physical z-order: printed tile numbers sit BELOW ladders, snakes, and tokens
+    this.numberLayer = el('g', { id: 'layer-numbers', 'pointer-events': 'none' }, this.svg);
     this.ladderLayer = el('g', { id: 'layer-ladders' }, this.svg);
     this.snakeLayer = el('g', { id: 'layer-snakes' }, this.svg);
-    this.numberLayer = el('g', { id: 'layer-numbers', 'pointer-events': 'none' }, this.svg);
     this.tokenLayer = el('g', { id: 'layer-tokens' }, this.svg);
     this.fxLayer = el('g', { id: 'layer-fx', 'pointer-events': 'none' }, this.svg);
+
+    this.obstacles = []; // Array<{ x, y, r }> for exact clearance-checked number placement
 
     this._renderTiles();
     this._renderContours();
     this._renderLadders();
     this._renderSnakes();
+    this._renderPrintedNumbers();
   }
 
   _buildDefs() {
@@ -272,7 +276,7 @@ export class BoardRenderer {
         g
       );
 
-      // Subtle hazard/opportunity indicator ring & corner marker
+      // Subtle hazard/opportunity indicator ring printed on tile surface
       if (snakeHeads.has(cell)) {
         el(
           'circle',
@@ -287,7 +291,6 @@ export class BoardRenderer {
           },
           g
         );
-        el('circle', { cx: x + 88, cy: y + 13, r: 4, fill: '#dc2626', opacity: 0.78 }, g);
       } else if (ladderBottoms.has(cell)) {
         el(
           'circle',
@@ -299,67 +302,6 @@ export class BoardRenderer {
             stroke: 'rgba(5, 150, 105, 0.34)',
             'stroke-width': 1.4,
             'stroke-dasharray': '4 3',
-          },
-          g
-        );
-        el('circle', { cx: x + 88, cy: y + 13, r: 4, fill: '#059669', opacity: 0.85 }, g);
-      }
-
-      // Natural cartographic etched tile number (ZERO sticker boxes — letter-hugging stroke only)
-      const numColor =
-        cell === 100
-          ? '#451a03'
-          : cell === 1
-            ? '#064e3b'
-            : snakeHeads.has(cell)
-              ? '#8f1d1d'
-              : ladderBottoms.has(cell)
-                ? '#065f46'
-                : '#352719';
-
-      const haloStroke =
-        cell === 100
-          ? 'rgba(254, 240, 138, 0.88)'
-          : cell === 1
-            ? 'rgba(110, 231, 183, 0.86)'
-            : isEven
-              ? 'rgba(246, 236, 214, 0.92)'
-              : 'rgba(217, 231, 220, 0.92)';
-
-      const numText = el(
-        'text',
-        {
-          x: x + 8,
-          y: y + 27,
-          fill: numColor,
-          stroke: haloStroke,
-          'stroke-width': 4.6,
-          'stroke-linejoin': 'round',
-          'paint-order': 'stroke fill',
-          'font-size': cell === 100 ? 22.5 : 24,
-          'font-weight': 800,
-          'font-family': 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-          'letter-spacing': '-0.03em',
-        },
-        this.numberLayer
-      );
-      numText.textContent = String(cell);
-
-      // Subtle winding trail direction arrow
-      if (cell < 100) {
-        const next = cellToCoords(cell + 1);
-        const cur = cellToCoords(cell);
-        const angle = (Math.atan2(next.y - cur.y, next.x - cur.x) * 180) / Math.PI;
-        el(
-          'path',
-          {
-            d: 'M-3 -3 L2.2 0 L-3 3',
-            transform: `translate(${x + 86}, ${y + 86}) rotate(${angle.toFixed(1)})`,
-            fill: 'none',
-            stroke: 'rgba(63, 48, 32, 0.24)',
-            'stroke-width': 1.5,
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round',
           },
           g
         );
@@ -450,6 +392,15 @@ export class BoardRenderer {
         this._drawTimberLadder(g, from, to, dx, dy, len, nx, ny);
       }
 
+      // Record ladder obstacle corridor for natural unobstructed printed numbers
+      const ladderSamples = Math.max(8, Math.ceil(len / 14));
+      for (let i = 0; i <= ladderSamples; i++) {
+        const t = i / ladderSamples;
+        const cx = from.x + dx * t;
+        const cy = from.y + dy * t;
+        this.obstacles.push({ x: cx, y: cy, r: ladder.archetype === 'bamboo' ? 24 : 23 });
+      }
+
       // Base entry marker ring
       el(
         'circle',
@@ -463,6 +414,161 @@ export class BoardRenderer {
         },
         g
       );
+    }
+  }
+
+  /**
+   * Render all 100 cell numbers strictly BELOW ladders & snakes, printed flat
+   * on each tile with ZERO sticker rectangles and ZERO floating halo outlines.
+   * Each tile picks its cleanest unobstructed corner (preferring top-left).
+   */
+  _renderPrintedNumbers() {
+    const snakeHeads = new Set(SNAKES.map((s) => s.from));
+    const ladderBottoms = new Set(LADDERS.map((l) => l.from));
+    const minClearanceFor = (bx1, by1, bx2, by2) => {
+      const pts = [
+        [bx1, by1],
+        [bx2, by1],
+        [bx1, by2],
+        [bx2, by2],
+        [(bx1 + bx2) / 2, (by1 + by2) / 2],
+        [(bx1 + bx2) / 2, by1],
+        [(bx1 + bx2) / 2, by2],
+      ];
+      let minDist = Infinity;
+      for (const obs of this.obstacles) {
+        // Fast bounding reject
+        if (
+          obs.x + obs.r + 30 < bx1 ||
+          obs.x - obs.r - 30 > bx2 ||
+          obs.y + obs.r + 30 < by1 ||
+          obs.y - obs.r - 30 > by2
+        ) {
+          continue;
+        }
+        for (const [px, py] of pts) {
+          const d = Math.hypot(px - obs.x, py - obs.y) - obs.r;
+          if (d < minDist) minDist = d;
+        }
+      }
+      return minDist;
+    };
+
+    for (let cell = 1; cell <= 100; cell++) {
+      const { row, col } = cellToRowCol(cell);
+      const x = col * CELL_SIZE;
+      const y = (BOARD_SIZE - 1 - row) * CELL_SIZE;
+      const fontSize = cell === 100 ? 22 : 23;
+      const estW = cell === 100 ? 40 : cell >= 10 ? 29 : 15;
+      const estH = 19;
+
+      // Candidate natural positions printed flat inside the tile
+      const candidates =
+        cell === 1 || cell === 100
+          ? [{ anchor: 'start', tx: x + 9, ty: y + 27, bx1: x + 9, by1: y + 8, bx2: x + 9 + estW, by2: y + 27 }]
+          : [
+              // 1. Top-left (preferred classic reading anchor)
+              { anchor: 'start', tx: x + 9, ty: y + 27, bx1: x + 9, by1: y + 8, bx2: x + 9 + estW, by2: y + 27 },
+              // 2. Top-right
+              { anchor: 'end', tx: x + 91, ty: y + 27, bx1: x + 91 - estW, by1: y + 8, bx2: x + 91, by2: y + 27 },
+              // 3. Bottom-right
+              { anchor: 'end', tx: x + 91, ty: y + 90, bx1: x + 91 - estW, by1: y + 90 - estH, bx2: x + 91, by2: y + 90 },
+              // 4. Bottom-left
+              { anchor: 'start', tx: x + 9, ty: y + 90, bx1: x + 9, by1: y + 90 - estH, bx2: x + 9 + estW, by2: y + 90 },
+              // 5. Mid-left fallback
+              { anchor: 'start', tx: x + 9, ty: y + 58, bx1: x + 9, by1: y + 39, bx2: x + 9 + estW, by2: y + 58 },
+              // 6. Mid-right fallback
+              { anchor: 'end', tx: x + 91, ty: y + 58, bx1: x + 91 - estW, by1: y + 39, bx2: x + 91, by2: y + 58 },
+              // 7. Top-center fallback
+              { anchor: 'middle', tx: x + 50, ty: y + 27, bx1: x + 50 - estW / 2, by1: y + 8, bx2: x + 50 + estW / 2, by2: y + 27 },
+              // 8. Bottom-center fallback
+              { anchor: 'middle', tx: x + 50, ty: y + 90, bx1: x + 50 - estW / 2, by1: y + 90 - estH, bx2: x + 50 + estW / 2, by2: y + 90 },
+            ];
+
+      let chosen = candidates[0];
+      let bestClearance = minClearanceFor(chosen.bx1, chosen.by1, chosen.bx2, chosen.by2);
+
+      // Prefer TL whenever it has comfortable clearance (>= 4px); otherwise pick clearest spot
+      if (bestClearance < 4 && candidates.length > 1) {
+        for (let i = 1; i < candidates.length; i++) {
+          const c = candidates[i];
+          const clr = minClearanceFor(c.bx1, c.by1, c.bx2, c.by2);
+          if (clr > bestClearance) {
+            bestClearance = clr;
+            chosen = c;
+          }
+        }
+      }
+
+      const numColor =
+        cell === 100
+          ? '#451a03'
+          : cell === 1
+            ? '#064e3b'
+            : snakeHeads.has(cell)
+              ? '#8f1d1d'
+              : ladderBottoms.has(cell)
+                ? '#065f46'
+                : '#3a2b1c';
+
+      const text = el(
+        'text',
+        {
+          x: chosen.tx,
+          y: chosen.ty,
+          'text-anchor': chosen.anchor,
+          fill: numColor,
+          'font-size': fontSize,
+          'font-weight': 800,
+          'font-family': 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          'letter-spacing': '-0.03em',
+          'data-cell-number': cell,
+          'data-clearance': Math.round(bestClearance),
+        },
+        this.numberLayer
+      );
+      text.textContent = String(cell);
+
+      // Subtle small status indicator dot tucked cleanly next to hazard/climb tile number
+      if (snakeHeads.has(cell) || ladderBottoms.has(cell)) {
+        const dotX = chosen.anchor === 'end' ? chosen.bx1 - 7 : chosen.anchor === 'middle' ? x + 89 : chosen.bx2 + 7;
+        const dotY = chosen.ty - 7.5;
+        el(
+          'circle',
+          {
+            cx: Math.max(x + 9, Math.min(x + 91, dotX)),
+            cy: dotY,
+            r: 3.6,
+            fill: snakeHeads.has(cell) ? '#dc2626' : '#059669',
+            opacity: 0.85,
+          },
+          this.numberLayer
+        );
+      }
+
+      // Subtle winding direction chevron placed in an opposite open corner
+      if (cell < 100 && cell !== 1) {
+        const next = cellToCoords(cell + 1);
+        const cur = cellToCoords(cell);
+        const angle = (Math.atan2(next.y - cur.y, next.x - cur.x) * 180) / Math.PI;
+        const chevX = chosen.tx > x + 50 ? x + 13 : x + 87;
+        const chevY = chosen.ty > y + 50 ? y + 13 : y + 87;
+        if (minClearanceFor(chevX - 5, chevY - 5, chevX + 5, chevY + 5) > 2) {
+          el(
+            'path',
+            {
+              d: 'M-3 -3 L2.2 0 L-3 3',
+              transform: `translate(${chevX}, ${chevY}) rotate(${angle.toFixed(1)})`,
+              fill: 'none',
+              stroke: 'rgba(63, 48, 32, 0.24)',
+              'stroke-width': 1.5,
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            },
+            this.numberLayer
+          );
+        }
+      }
     }
   }
 
@@ -722,6 +828,22 @@ export class BoardRenderer {
       const ahead = centerPath.getPointAtLength(Math.min(length, 20));
       const headAngle = (Math.atan2(start.y - ahead.y, start.x - ahead.x) * 180) / Math.PI;
       this._drawSnakeHead(g, snake, start, headAngle);
+
+      // Record exact tapered serpent obstacle envelope for unobstructed printed numbers
+      const obsSamples = Math.max(12, Math.ceil(length / 13));
+      for (let i = 0; i <= obsSamples; i++) {
+        const t = i / obsSamples;
+        const pt = centerPath.getPointAtLength(t * length);
+        const widthFactor = t < 0.36 ? 0.95 : Math.max(0.28, 0.95 * Math.pow(1 - (t - 0.36) / 0.64, 0.9));
+        const r = (snake.maxWidth * widthFactor) / 2 + 5;
+        this.obstacles.push({ x: pt.x, y: pt.y, r });
+      }
+      // Head skull (+ wider cobra hood) obstacle
+      this.obstacles.push({
+        x: start.x,
+        y: start.y,
+        r: snake.headShape === 'cobra' ? 38 : 25,
+      });
 
       this.snakeCurves.set(snake.id, {
         pathEl: centerPath,
