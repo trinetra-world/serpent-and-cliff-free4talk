@@ -17,6 +17,7 @@ import {
   getCurrentPlayer,
   isValidOutcome,
   isValidSnapshot,
+  mergeParticipants,
   resetMatch,
   rollDieValue,
   syncPlayers,
@@ -48,9 +49,10 @@ class SerpentAndCliffApp {
     this.previewMode = 'local'; // 'local' | 'bot'
     this.displayMode = DISPLAY_MODE.NORMAL;
 
-    this.me = { id: 'local-p1', role: 'OWNER' };
+    this.me = { id: '', role: 'GUEST' };
+    this.rawParticipantList = [];
     this.participants = [];
-    this.state = createInitialState(this.me.id);
+    this.state = createInitialState('');
 
     this.animating = false;
     this.diceTimer = null;
@@ -61,6 +63,8 @@ class SerpentAndCliffApp {
     this.rollRequestTimer = null;
 
     this.lastRenderedRosterKey = '';
+    this.lastPopoverRosterKey = '';
+    this.popoverOpen = false;
     this.lastDieFace = 6;
     this.logs = [];
 
@@ -85,6 +89,12 @@ class SerpentAndCliffApp {
       boardSvg: document.getElementById('game-board'),
       joinedCount: document.getElementById('joined-count'),
       joinedLabel: document.getElementById('joined-label'),
+      joinedBadge: document.getElementById('joined-badge'),
+      playersMenuWrap: document.getElementById('players-menu-wrap'),
+      playersPopover: document.getElementById('players-popover'),
+      popoverCount: document.getElementById('popover-count'),
+      popoverList: document.getElementById('popover-list'),
+      popoverEmpty: document.getElementById('popover-empty'),
       btnSound: document.getElementById('btn-sound'),
       iconSound: document.getElementById('icon-sound'),
       btnRules: document.getElementById('btn-rules'),
@@ -124,6 +134,7 @@ class SerpentAndCliffApp {
     document.getElementById('brand-logo').innerHTML = ICONS.logo;
     document.getElementById('mini-logo').innerHTML = ICONS.logo;
     document.getElementById('icon-users').innerHTML = ICONS.users;
+    document.getElementById('icon-chevron').innerHTML = ICONS.chevronDown;
     document.getElementById('mini-users-icon').innerHTML = ICONS.users;
     document.getElementById('mini-mute-icon').innerHTML = ICONS.soundOff;
     document.getElementById('icon-rules').innerHTML = ICONS.rules;
@@ -164,7 +175,19 @@ class SerpentAndCliffApp {
       this._updateSoundIcon();
     });
 
+    this.dom.joinedBadge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._setPopoverOpen(!this.popoverOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (this.popoverOpen && !this.dom.playersMenuWrap.contains(e.target)) {
+        this._setPopoverOpen(false);
+      }
+    });
+
     this.dom.btnRules.addEventListener('click', () => {
+      this._setPopoverOpen(false);
       this.dom.rulesModal.hidden = false;
     });
 
@@ -191,6 +214,7 @@ class SerpentAndCliffApp {
     // Spacebar / Enter shortcut to roll when focused on board/body
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        this._setPopoverOpen(false);
         this.dom.rulesModal.hidden = true;
         this.dom.victoryModal.hidden = true;
         return;
@@ -284,17 +308,20 @@ class SerpentAndCliffApp {
     this.dom.previewBar.hidden = true;
     this.dom.syncLabel.textContent = 'Live Sync';
     this.dom.modeEyebrow.textContent = 'Free4Talk Room';
-    if (me && typeof me.id === 'string') {
+    if (me && typeof me.id === 'string' && me.id.length > 0) {
       this.me = { id: me.id, role: me.role || 'GUEST' };
     }
-    this._renderAll();
+    this._reconcileParticipants(this.rawParticipantList);
   }
 
   _onFree4TalkParticipants(list) {
-    const clean = list
-      .filter((p) => p && typeof p.id === 'string')
-      .map((p) => ({ id: p.id, role: p.role || 'GUEST' }));
+    this.rawParticipantList = Array.isArray(list) ? list : [];
+    this._reconcileParticipants(this.rawParticipantList);
+  }
 
+  _reconcileParticipants(list) {
+    // Always guarantee the current user (`me`) is counted (1+ player invariant)
+    const clean = mergeParticipants(this.me?.id ? this.me : null, list);
     const prevHostId = this.state.hostId;
     const prevCount = this.state.players.length;
     this.participants = clean;
@@ -329,6 +356,7 @@ class SerpentAndCliffApp {
   }
 
   _onFree4TalkReady() {
+    this._reconcileParticipants(this.rawParticipantList);
     if (this.participants.length > 0 && !this.state.hostId) {
       this.state.hostId = electHost(this.participants);
     }
@@ -337,7 +365,14 @@ class SerpentAndCliffApp {
     } else if (this.state.hostId) {
       this.bridge.sendTcp(this.state.hostId, { type: MSG.REQUEST_SYNC });
     }
-    this._addLog('Connected to room session.', 'info', ICONS.users);
+    const count = this.state.players.length;
+    this._addLog(
+      count === 1
+        ? 'You joined the cliff. Roll solo or wait for friends!'
+        : `Connected with ${count} climbers ready.`,
+      'info',
+      ICONS.users
+    );
     this._renderAll();
   }
 
@@ -592,6 +627,7 @@ class SerpentAndCliffApp {
         ? `Moved ${outcome.value} - bonus roll!`
         : `Moved ${outcome.value}`;
 
+      this.board.flashTargetCell(outcome.steps[outcome.steps.length - 1]);
       await this._animateHopPath(prevPlayers, outcome.playerId, outcome.from, outcome.steps);
 
       if (outcome.special?.type === 'ladder') {
@@ -783,11 +819,18 @@ class SerpentAndCliffApp {
     this.dom.miniCount.textContent = String(count);
     this.dom.joinedLabel.textContent = count === 1 ? 'player' : 'joined';
 
+    if (this.env === 'free4talk' && count === 1) {
+      this.dom.modeEyebrow.textContent = 'Solo Ready - Friends Can Join';
+    } else if (this.env === 'free4talk') {
+      this.dom.modeEyebrow.textContent = `Free4Talk Room (${count})`;
+    }
+
     const active = getCurrentPlayer(this.state);
     this.board.renderTokens(this.state.players, active?.id || null);
 
     this._renderTurnHeader(active);
     this._renderRoster(active);
+    this._renderPopoverRoster(active);
     this._renderLogs();
     this._updateMiniView();
 
@@ -836,95 +879,92 @@ class SerpentAndCliffApp {
     this.dom.iconLock.innerHTML = ICONS.lock;
   }
 
-  _renderRoster(active) {
-    const waitingCount = this.state.players.filter((p) => p.position === 0).length;
-    this.dom.basecampSummary.textContent = `Basecamp: ${waitingCount}`;
+  _setPopoverOpen(open) {
+    this.popoverOpen = Boolean(open);
+    this.dom.playersPopover.hidden = !this.popoverOpen;
+    this.dom.joinedBadge.setAttribute('aria-expanded', String(this.popoverOpen));
+    if (this.popoverOpen) {
+      this._renderPopoverRoster(getCurrentPlayer(this.state));
+    }
+  }
 
-    const rosterKey = this.state.players.map((p) => `${p.id}:${p.colorIndex}:${p.badge}`).join('|');
+  _buildPlayerRowElement(p) {
+    const li = document.createElement('li');
+    li.className = 'player-row';
+    li.dataset.playerId = p.id;
+    li.style.setProperty('--player-color', p.color.fill);
 
-    // Rebuild DOM nodes only when membership changes so Free4Talk iframes never flicker/reload
-    if (rosterKey !== this.lastRenderedRosterKey) {
-      this.lastRenderedRosterKey = rosterKey;
-      this.dom.playerList.textContent = '';
-
-      for (const p of this.state.players) {
-        const li = document.createElement('li');
-        li.className = 'player-row';
-        li.dataset.playerId = p.id;
-        li.style.setProperty('--player-color', p.color.fill);
-
-        const avatarWrap = document.createElement('div');
-        avatarWrap.className = 'avatar-wrap';
-        if (this.env === 'free4talk') {
-          avatarWrap.appendChild(
-            this.bridge.createClientIframe('avatar', p.id, {
-              width: '30px',
-              height: '30px',
-            })
-          );
-        } else {
-          avatarWrap.innerHTML = renderLocalAvatarSvg(p.color, p.isBot);
-        }
-
-        const meta = document.createElement('div');
-        meta.className = 'player-meta';
-
-        const nameSlot = document.createElement('div');
-        nameSlot.className = 'player-name-slot';
-        if (this.env === 'free4talk') {
-          nameSlot.appendChild(
-            this.bridge.createClientIframe('name', p.id, {
-              fontSize: '13px',
-              fontWeight: '600',
-              color: '#f7f2e7',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            })
-          );
-        } else {
-          const span = document.createElement('span');
-          span.className = 'player-name-text';
-          span.textContent = p.label || `Player ${p.badge}`;
-          nameSlot.appendChild(span);
-        }
-
-        const sub = document.createElement('div');
-        sub.className = 'player-sub';
-        sub.textContent = `Token ${p.badge}`;
-
-        if (p.id === this.me.id && this.env === 'free4talk') {
-          const you = document.createElement('span');
-          you.className = 'you-tag';
-          you.textContent = 'You';
-          sub.appendChild(you);
-        }
-        if (p.id === this.state.hostId) {
-          const host = document.createElement('span');
-          host.className = 'host-tag';
-          host.innerHTML = `${ICONS.host}`;
-          host.title = 'Session host';
-          host.style.width = '12px';
-          host.style.height = '12px';
-          sub.appendChild(host);
-        }
-
-        meta.appendChild(nameSlot);
-        meta.appendChild(sub);
-
-        const pos = document.createElement('div');
-        pos.className = 'player-pos';
-        pos.innerHTML = `<span class="pos-num"></span><span class="pos-state"></span>`;
-
-        li.appendChild(avatarWrap);
-        li.appendChild(meta);
-        li.appendChild(pos);
-        this.dom.playerList.appendChild(li);
-      }
+    const avatarWrap = document.createElement('div');
+    avatarWrap.className = 'avatar-wrap';
+    if (this.env === 'free4talk') {
+      avatarWrap.appendChild(
+        this.bridge.createClientIframe('avatar', p.id, {
+          width: '30px',
+          height: '30px',
+        })
+      );
+    } else {
+      avatarWrap.innerHTML = renderLocalAvatarSvg(p.color, p.isBot);
     }
 
-    // Fast in-place update of active highlight & cell number (zero iframe reload!)
-    const rows = this.dom.playerList.querySelectorAll('.player-row');
+    const meta = document.createElement('div');
+    meta.className = 'player-meta';
+
+    const nameSlot = document.createElement('div');
+    nameSlot.className = 'player-name-slot';
+    if (this.env === 'free4talk') {
+      nameSlot.appendChild(
+        this.bridge.createClientIframe('name', p.id, {
+          fontSize: '13px',
+          fontWeight: '600',
+          color: '#f7f2e7',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        })
+      );
+    } else {
+      const span = document.createElement('span');
+      span.className = 'player-name-text';
+      span.textContent = p.label || `Player ${p.badge}`;
+      nameSlot.appendChild(span);
+    }
+
+    const sub = document.createElement('div');
+    sub.className = 'player-sub';
+    sub.textContent = `Token ${p.badge}`;
+
+    if (p.id === this.me.id && this.env === 'free4talk') {
+      const you = document.createElement('span');
+      you.className = 'you-tag';
+      you.textContent = 'You';
+      sub.appendChild(you);
+    }
+    if (p.id === this.state.hostId) {
+      const host = document.createElement('span');
+      host.className = 'host-tag';
+      host.innerHTML = `${ICONS.host}`;
+      host.title = 'Session host';
+      host.style.width = '12px';
+      host.style.height = '12px';
+      sub.appendChild(host);
+    }
+
+    meta.appendChild(nameSlot);
+    meta.appendChild(sub);
+
+    const pos = document.createElement('div');
+    pos.className = 'player-pos';
+    pos.innerHTML = `<span class="pos-num"></span><span class="pos-state"></span>`;
+
+    li.appendChild(avatarWrap);
+    li.appendChild(meta);
+    li.appendChild(pos);
+    return li;
+  }
+
+  _updatePlayerListState(containerEl, active) {
+    const rows = containerEl.querySelectorAll('.player-row');
     for (const row of rows) {
       const pid = row.dataset.playerId;
       const p = this.state.players.find((x) => x.id === pid);
@@ -948,6 +988,42 @@ class SerpentAndCliffApp {
         }
       }
     }
+  }
+
+  _renderPopoverRoster(active) {
+    const count = this.state.players.length;
+    this.dom.popoverCount.textContent = String(count);
+    this.dom.popoverEmpty.hidden = count > 0;
+
+    const rosterKey = this.state.players.map((p) => `${p.id}:${p.colorIndex}:${p.badge}:${p.id === this.state.hostId ? 'H' : ''}`).join('|');
+    if (rosterKey !== this.lastPopoverRosterKey) {
+      this.lastPopoverRosterKey = rosterKey;
+      this.dom.popoverList.textContent = '';
+      for (const p of this.state.players) {
+        this.dom.popoverList.appendChild(this._buildPlayerRowElement(p));
+      }
+    }
+    this._updatePlayerListState(this.dom.popoverList, active);
+  }
+
+  _renderRoster(active) {
+    const waitingCount = this.state.players.filter((p) => p.position === 0).length;
+    this.dom.basecampSummary.textContent = `Basecamp: ${waitingCount}`;
+
+    const rosterKey = this.state.players.map((p) => `${p.id}:${p.colorIndex}:${p.badge}:${p.id === this.state.hostId ? 'H' : ''}`).join('|');
+
+    // Rebuild DOM nodes only when membership changes so Free4Talk iframes never flicker/reload
+    if (rosterKey !== this.lastRenderedRosterKey) {
+      this.lastRenderedRosterKey = rosterKey;
+      this.dom.playerList.textContent = '';
+
+      for (const p of this.state.players) {
+        this.dom.playerList.appendChild(this._buildPlayerRowElement(p));
+      }
+    }
+
+    // Fast in-place update of active highlight & cell number (zero iframe reload!)
+    this._updatePlayerListState(this.dom.playerList, active);
   }
 
   _addLog(text, tone = 'info', iconSvg = ICONS.diceIcon) {

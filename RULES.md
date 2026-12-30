@@ -8,7 +8,7 @@ Every contributor and automated agent working on this repository must follow the
 2. **Required Files:** `index.html` and `icon.png` (exact `48x48` PNG) must exist at the app root.
 3. **Static Relative Assets:** All asset references must use relative paths (`./assets/...`) so GitHub Pages subpath hosting works seamlessly.
 4. **No Monetization:** Zero ads, banners, affiliate links, paid unlocks, donations, or virtual goods.
-5. **Meaningful Multi-User Interaction:** Inside Free4Talk, every action synchronizes across real participants in the room via `postMessage`. Never inject fake bots inside a Free4Talk session.
+5. **1+ Player & Meaningful Multi-User Interaction:** Inside Free4Talk, the game must work seamlessly for **1+ players**. The creator who opens the app (`ME`) is always included in the active roster immediately (so the navbar never shows `0` once opened). As additional participants join `PARTICIPANT_LIST`, they drop cleanly into basecamp (`0`) and sync in real time via `postMessage`. Never inject fake bots inside a Free4Talk session.
 6. **Origin & Sender Validation:** Always enforce `event.source === window.parent && event.origin === PARENT_ORIGIN`. Always identify message senders using `event.data.from`.
 7. **Minimized Mode Audio Rule:** When `DISPLAY_MODE === 'MINIMIZED'`, all Web Audio output must be muted immediately and remain muted until `NORMAL` is received.
 8. **Host Failover:** Because Free4Talk does not reassign `OWNER` when the owner exits, deterministic host election must keep games playable if the owner disconnects.
@@ -26,7 +26,16 @@ Every contributor and automated agent working on this repository must follow the
 1. **Zero Emojis:** Do not use Unicode emojis anywhere in HTML, CSS, JavaScript, documentation, or UI labels.
 2. **SVG Only:** Every icon, pawn token, dice face, ladder, serpent, status badge, and celebration particle must be crisp inline SVG with consistent stroke weights and accessible attributes (`aria-hidden="true"` for decorative icons, `aria-label` on icon-only buttons).
 3. **Exact Coordinate Alignment:** All board overlays (ladders, serpents, tokens, highlights, particles) must share the single `viewBox="0 0 1000 1000"` SVG coordinate system mapped directly to `board-config.js`.
-4. **Consistent Visual Craft:** Warm limestone/slate canyon palette, clear figure-ground contrast on all 100 numbers, distinct species palettes and patterns for every serpent, shaded wooden cliff ladders with rope lashings.
+4. **Consistent Visual Craft & Typography:**
+   - Warm walnut/brass tabletop frame with textured sandstone, sage limestone, ridge, and summit tiles.
+   - **Zero glued-on or floating numbers (Physical Z-Order Rule):**
+     - Cell numbers must always live **strictly beneath** `layer-ladders`, `layer-snakes`, and `layer-tokens` — printed directly onto the stone tile surface, never floating on top of artwork.
+     - **Never** draw opaque/translucent `<rect>` sticker boxes behind numbers, and **never** use outline halo strokes (`paint-order: stroke`) to make numbers float over a snake or ladder.
+     - Every tile number (`1–100`) must sit in an **unobstructed open corner** of its own tile (defaulting to top-left, shifting naturally to top-right, bottom-right, or bottom-left when a ladder or serpent crosses top-left) so every single number is physically grounded, large, bold, and completely readable.
+     - Verify visually with a fresh screenshot after any board geometry change that no number overlaps or floats over any serpent or ladder.
+   - **Distinct Ladders:** Vary structural geometry across ladders (rope bridge, heavy timber, bamboo expedition, gilded summit) — do not merely recolor identical bars.
+   - **True Tapered Serpents:** Render every serpent as a variable-width organic body (thick mid-body tapering smoothly to a fine tail tip) with unique head anatomy, eyes, markings, and animated forked crimson tongue.
+   - **Tactile 3D Dice:** Render a beveled 3D ivory die with recessed dimpled pips, ruby `1`, and metallic gold `6`, accompanied by clear roll state feedback.
 
 ## 4. Responsiveness Rules
 
@@ -55,3 +64,4 @@ Use fluid sizing (`clamp()`, `min()`, `aspect-ratio: 1 / 1`, CSS Grid/Flexbox) s
 - Keep pure game rules isolated in `assets/game-engine.js` with zero DOM coupling.
 - Validate all incoming P2P payloads before mutating state (defensive parsing, bounds checks on dice values and cell numbers).
 - Prefer small, readable functions and clear state transitions over clever abstractions.
+- Develop non-trivial bugfixes and visual upgrades on a dedicated feature branch and wait for explicit approval before merging to `main`.

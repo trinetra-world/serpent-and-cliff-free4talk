@@ -48,14 +48,18 @@ serpent-and-cliff-free4talk/
 7. Display participant names and avatars **only** through Free4Talk's `external-app-client.html` sandboxed iframes.
 8. Elect a deterministic replacement host (lowest sorted participant ID) when the current host leaves `PARTICIPANT_LIST`.
 
-## 4. Game Rules Implemented
+## 4. Game Rules & Visual Standards
 
+- **1+ Player Rule:** The app supports `1` or more participants. The instant Free4Talk delivers `ME`, that user is guaranteed to be included in the active player list (merged & deduped with `PARTICIPANT_LIST`). Solo users immediately see `1 player` and can roll; joining friends drop right into basecamp (`0`) in live turn order.
 - **Grid:** 10x10 = 100 cells, zig-zag numbering from `1` (bottom-left) to `100` (top-left).
 - **Entry Rule (6 to Start):** Players start at basecamp (`0`, off-board). A player must roll a `6` to enter cell `1`. Rolling `1`-`5` at basecamp passes the turn immediately.
 - **Bonus Roll:** Rolling a `6` grants an extra roll (up to 3 consecutive sixes; a 3rd six cancels the extra turn to prevent stalling).
-- **Cliff Ladders:** Landing on the bottom of a ladder triggers a rung-by-rung climbing animation, sparkle burst, and ascending wooden chime.
-- **Serpents:** Landing on a serpent head triggers a forked-tongue lunge animation, crimson warning ring, smooth slide along the exact SVG bezier body, and synthesized tongue hiss audio.
+- **Cliff Ladders (4 Archetypes):** Rope bridge, heavy timber, bamboo expedition, and gilded summit ladder (`74` to `92`). Landing on the bottom triggers a rung-by-rung climb, golden sparkles, and ascending wooden chime.
+- **Serpents (8 Tapered Species):** Every serpent is rendered as a true variable-width SVG ribbon (thick torso tapering smoothly to tail) with distinct species markings and head anatomy. Landing on a head triggers a tongue-flick lunge, crimson ripple, smooth bezier slide, and synthesized hiss.
 - **Summit Victory:** Players must reach cell `100` by exact roll. Overshooting `100` leaves the token in place and passes the turn.
+- **Board Typography & Layering:** Physical z-order is strictly `tiles -> contours -> printed numbers -> ladders -> snakes -> tokens -> fx`. Cell numbers are printed naturally on the stone tiles with **no** sticker rectangles, **no** floating halos, and **no** numbers overlapping snakes or ladders (choosing an unobstructed corner per tile automatically when artwork crosses top-left).
+- **Dice Quality:** 3D beveled warm-ivory tabletop die with recessed dimpled pips, ruby `1`, burnished gold `6`, squash-and-stretch tumble animation, and crisp target-cell preview ring.
+- **Branching Workflow:** Develop upgrades on feature branches (e.g. `feat/...`), verify visually across desktop/tablet/mobile viewports, and only merge to `main` after explicit user approval.
 
 ## 5. Development & Verification
 

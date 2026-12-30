@@ -24,15 +24,38 @@
         </div>
 
         <div class="nav-meta">
-          <div
-            class="joined-badge"
-            id="joined-badge"
-            title="Participants joined"
-            aria-live="polite"
-          >
-            <span class="icon-slot" id="icon-users" aria-hidden="true"></span>
-            <span class="joined-count" id="joined-count">0</span>
-            <span class="joined-label" id="joined-label">joined</span>
+          <div class="players-menu-wrap" id="players-menu-wrap">
+            <button
+              type="button"
+              class="joined-badge"
+              id="joined-badge"
+              title="Show players in game"
+              aria-expanded="false"
+              aria-controls="players-popover"
+              aria-haspopup="true"
+            >
+              <span class="icon-slot" id="icon-users" aria-hidden="true"></span>
+              <span class="joined-count" id="joined-count">0</span>
+              <span class="joined-label" id="joined-label">joined</span>
+              <span class="icon-slot xs chevron-icon" id="icon-chevron" aria-hidden="true"></span>
+            </button>
+
+            <div
+              class="players-popover"
+              id="players-popover"
+              role="region"
+              aria-label="Players in this game"
+              hidden
+            >
+              <div class="popover-head">
+                <span class="popover-title">Players in Game</span>
+                <span class="popover-count" id="popover-count">0</span>
+              </div>
+              <ul class="popover-list" id="popover-list"></ul>
+              <div class="popover-empty" id="popover-empty" hidden>
+                No players joined yet.
+              </div>
+            </div>
           </div>
 
           <button
@@ -94,6 +117,10 @@
         <!-- Board Column -->
         <section class="board-column" aria-label="10 by 10 game board">
           <div class="board-frame">
+            <span class="frame-rivet tl" aria-hidden="true"></span>
+            <span class="frame-rivet tr" aria-hidden="true"></span>
+            <span class="frame-rivet bl" aria-hidden="true"></span>
+            <span class="frame-rivet br" aria-hidden="true"></span>
             <div class="board-surface" id="board-surface">
               <svg
                 id="game-board"
